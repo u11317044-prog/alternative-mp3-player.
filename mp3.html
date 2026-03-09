@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>另類控制 MP3 播放器</title>
+    <style>
+        :root {
+            --primary: #ff4757;
+            --secondary: #2f3542;
+            --accent: #7bed9f;
+        }
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: #1e1e2e;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .player-container {
+            background: var(--secondary);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            width: 400px;
+            text-align: center;
+        }
+        h2 { margin-bottom: 25px; color: var(--accent); }
+
+        /* 控制說明區 */
+        .manual {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            text-align: left;
+            margin-bottom: 25px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .section { margin-bottom: 30px; }
+        label { display: block; margin-bottom: 15px; font-weight: bold; }
+
+        /* --- 連續控制方式 (原本是離散的) --- */
+        .slider-box { position: relative; width: 100%; }
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #a4b0be;
+            margin-top: 5px;
+        }
+
+        /* --- 離散控制方式 (原本是連續的) --- */
+        .discrete-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .discrete-buttons button {
+            background: #57606f;
+            border: none;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .discrete-buttons button.active {
+            background: var(--accent);
+            color: #2f3542;
+            font-weight: bold;
+        }
+
+        .status-display {
+            margin-top: 20px;
+            font-family: monospace;
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+<div class="player-container">
+    <h2>另類邏輯播放器</h2>
+
+    <div class="manual">
+        <strong>🎮 另類控制說明：</strong>
+        <ul>
+            <li><strong>播放/停止/快轉：</strong> 使用滑桿控制。左端停止，中間區域播放，滑到最右端觸發快轉。</li>
+            <li><strong>音量大小：</strong> 使用按鈕切換（靜音 / 弱 / 中 / 強）。</li>
+        </ul>
+    </div>
+
+    <audio id="audioPlayer" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+
+    <div class="section">
+        <label>連續控制滑軌 (行為控制)</label>
+        <div class="slider-box">
+            <input type="range" id="behaviorSlider" min="0" max="100" value="0">
+            <div class="slider-labels">
+                <span>停止</span>
+                <span>播放中</span>
+                <span>快轉 (+10s)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <label>離散音量切換 (Volume)</label>
+        <div class="discrete-buttons" id="volumeGroup">
+            <button onclick="changeVolume(0, this)">靜音</button>
+            <button onclick="changeVolume(0.3, this)">弱</button>
+            <button onclick="changeVolume(0.7, this)" class="active">中</button>
+            <button onclick="changeVolume(1.0, this)">強</button>
+        </div>
+    </div>
+
+    <div class="status-display" id="statusText">狀態：閒置中</div>
+</div>
+
+<script>
+    const audio = document.getElementById('audioPlayer');
+    const slider = document.getElementById('behaviorSlider');
+    const statusText = document.getElementById('statusText');
+
+    // 初始化音量為「中」
+    audio.volume = 0.7;
+
+    // --- 連續控制邏輯 ---
+    slider.addEventListener('input', function() {
+        const val = parseInt(this.value);
+
+        if (val === 0) {
+            audio.pause();
+            statusText.innerText = "狀態：已停止";
+        } 
+        else if (val > 0 && val < 95) {
+            if (audio.paused) audio.play();
+            statusText.innerText = "狀態：播放中 (功率: " + val + "%)";
+        } 
+        else if (val >= 95) {
+            // 觸發快轉 10 秒
+            audio.currentTime += 10;
+            statusText.innerText = "狀態：快轉 10 秒！";
+            // 觸發後滑桿稍微回彈，避免連續觸發快轉
+            setTimeout(() => { this.value = 50; }, 200);
+        }
+    });
+
+    // --- 離散控制邏輯 ---
+    function changeVolume(amount, btn) {
+        audio.volume = amount;
+        
+        // 更新按鈕樣式
+        const btns = document.querySelectorAll('#volumeGroup button');
+        btns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        statusText.innerText = "狀態：音量切換至 " + (amount * 100) + "%";
+    }
+</script>
+
+</body>
+</html>
